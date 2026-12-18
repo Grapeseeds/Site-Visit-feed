@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MP Developers – Site Visit Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --primary: #ea580c;
+    --primary-dark: #c2410c;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    display: flex; min-height: 100vh;
+  }
+  .sidebar {
+    width: 220px; background: #fff; border-right: 1px solid var(--border);
+    padding: 16px 12px; display: flex; flex-direction: column;
+    position: fixed; height: 100vh; z-index: 50;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; padding: 8px 10px 20px; font-weight: 700; font-size: 15px; }
+  .logo-mark {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, #1e3a8a, #ea580c);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 800; font-size: 12px;
+  }
+  .nav-label { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 8px 10px 4px; font-weight: 600; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px;
+    font-size: 13.5px; color: #334155; cursor: pointer; text-decoration: none; transition: .15s;
+  }
+  .nav-item:hover { background: #f1f5f9; }
+  .nav-item.active { background: var(--primary); color: #fff; font-weight: 600; }
+  .nav-item .badge { margin-left: auto; background: #fee2e2; color: #b91c1c; font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 600; }
+  .nav-item.active .badge { background: rgba(255,255,255,.25); color: #fff; }
+  .sidebar-footer { margin-top: auto; padding: 12px 10px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--border); }
+  .main { margin-left: 220px; flex: 1; padding: 20px 28px 40px; max-width: 1400px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .breadcrumb { font-size: 12px; color: var(--muted); }
+  .top-actions { display: flex; gap: 8px; }
+  .btn {
+    border: 1px solid var(--border); background: #fff; padding: 7px 12px; border-radius: 8px;
+    font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; color: #334155;
+  }
+  .btn:hover { background: #f8fafc; }
+  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-primary:hover { background: var(--primary-dark); }
+  h1 { font-size: 24px; font-weight: 700; margin: 4px 0 2px; }
+  .subtitle { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  .status-bar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: #f0fdf4; border: 1px solid #bbf7d0; padding: 8px 14px; border-radius: 10px;
+    font-size: 12.5px; color: #166534; margin-bottom: 12px;
+  }
+  .status-bar .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+  .info-bar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    background: #fffbeb; border: 1px solid #fde68a; padding: 10px 14px; border-radius: 10px;
+    font-size: 13px; color: #92400e; margin-bottom: 16px;
+  }
+  .filters {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px;
+    background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 16px;
+  }
+  .filter-group label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; }
+  .filter-group select, .filter-group input {
+    width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px; font-size: 13px; background: #fff;
+  }
+  .filter-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; font-size: 13px; color: var(--muted); }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .kpi .label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .kpi .value { font-size: 22px; font-weight: 700; }
+  .kpi .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  .card h3 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .card .card-sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .chart-wrap { position: relative; height: 280px; }
+  .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 10px 12px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-bottom: 1px solid var(--border); font-weight: 600; }
+  td { padding: 11px 12px; border-bottom: 1px solid #f1f5f9; }
+  tr:hover td { background: #f8fafc; cursor: pointer; }
+  tr.active td { background: #fff7ed; }
+  .pct { color: var(--muted); }
+  .admin-panel { display: none; background: #0f172a; color: #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .admin-panel.visible { display: block; }
+  .admin-panel h3 { color: #fff; margin-bottom: 10px; font-size: 14px; }
+  .admin-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+  .admin-row input[type=text] { padding: 8px 10px; border-radius: 7px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 13px; min-width: 280px; flex: 1; }
+  .admin-hint { font-size: 12px; color: #94a3b8; margin-top: 6px; line-height: 1.45; }
+  .footer { text-align: center; font-size: 12px; color: var(--muted); padding: 20px 0 10px; border-top: 1px solid var(--border); }
+  .footer strong { color: #334155; }
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.5); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: #fff; border-radius: 14px; padding: 24px; width: 90%; max-width: 400px; box-shadow: 0 20px 40px rgba(0,0,0,.15); }
+  .modal h3 { margin-bottom: 12px; }
+  .modal input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: #0f172a; color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 13px; z-index: 200; opacity: 0; transform: translateY(10px); transition: .25s; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  @media (max-width: 1024px) { .charts { grid-template-columns: 1fr; } .kpi-row { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 768px) { .sidebar { display: none; } .main { margin-left: 0; padding: 16px; } .kpi-row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">MP</div>
+    <div><div>Site Visits</div><div style="font-size:11px;font-weight:500;color:#64748b">MP Developers · CRM</div></div>
+  </div>
+  <div class="nav-label">Overview</div>
+  <a class="nav-item" href="#">🏠 Home</a>
+  <a class="nav-item active" href="#">📊 Projects & Pricing</a>
+  <div class="nav-label">Analytics</div>
+  <a class="nav-item" href="#">👥 Sales Team & CSAT <span class="badge" id="badge-sales">35</span></a>
+  <a class="nav-item" href="#">🧑 Buyer Profile</a>
+  <a class="nav-item" href="#">💬 Feedback & Ledger <span class="badge" id="badge-feedback">0</span></a>
+  <div class="nav-label">System</div>
+  <a class="nav-item" href="#" onclick="openAdmin();return false;">🔗 Sheet Link / Upload</a>
+  <a class="nav-item" href="#" onclick="copyViewerLink();return false;">🔗 Share Viewer Link</a>
+  <a class="nav-item" href="#" onclick="window.print();return false;">🖨️ Print / PDF</a>
+  <div class="sidebar-footer"><div>MP Developers</div><div style="margin-top:2px">Workspace · Viewer Mode</div></div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="breadcrumb">Site Visits › Projects & Pricing</div>
+    <div class="top-actions">
+      <button class="btn" onclick="copyViewerLink()">🔗 Share</button>
+      <button class="btn btn-primary admin-only" onclick="openAdmin()">⚙️ Admin</button>
+    </div>
+  </div>
+  <h1>Site Visit Dashboard</h1>
+  <div class="subtitle" id="header-stats">Loading…</div>
+  <div class="status-bar"><span class="dot"></span><span id="sync-status">Connecting to Google Sheet…</span></div>
+  <div class="info-bar">
+    <span>🟠 Showing live dataset — <strong id="info-stats">…</strong></span>
+    <div style="display:flex;gap:8px">
+      <button class="btn" onclick="copyViewerLink()">Share Viewer Link</button>
+      <button class="btn btn-primary admin-only" onclick="openAdmin()">Update Sheet Link</button>
+    </div>
+  </div>
+
+  <div class="admin-panel" id="adminPanel">
+    <h3>⚙️ Admin Settings</h3>
+    <div class="admin-row">
+      <input type="text" id="sheetUrl" placeholder="Google Sheet URL or ID" style="flex:1">
+      <button class="btn btn-primary" onclick="saveAndSync()">Save & Sync</button>
+      <button class="btn" onclick="syncNow()">Refresh Now</button>
+    </div>
+    <div class="admin-row">
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px"><input type="checkbox" id="autoSync" checked> Auto-sync every 60s</label>
+    </div>
+    <div class="admin-hint">
+      Sheet must be shared as <b>Anyone with the link can view</b>, or published to web (CSV).<br>
+      Current sheet ID is pre-filled. Admin password is local to this browser only.
+    </div>
+  </div>
+
+  <div class="filters">
+    <div class="filter-group"><label>Project</label><select id="f-project" onchange="applyFilters()"><option value="">All Projects</option></select></div>
+    <div class="filter-group"><label>Sales Executive</label><select id="f-exec" onchange="applyFilters()"><option value="">All Executives</option></select></div>
+    <div class="filter-group"><label>Channel / Source</label><select id="f-source" onchange="applyFilters()"><option value="">All Sources</option></select></div>
+    <div class="filter-group"><label>Unit Type</label><select id="f-unit" onchange="applyFilters()"><option value="">All Units</option><option>2 BHK</option><option>3 BHK</option><option>Plot</option></select></div>
+    <div class="filter-group"><label>Funding</label><select id="f-funding" onchange="applyFilters()"><option value="">All</option><option>Bank Loan</option><option>Own Funding</option></select></div>
+    <div class="filter-group"><label>Search</label><input type="text" id="f-search" placeholder="Name / phone…" oninput="applyFilters()"></div>
+  </div>
+  <div class="filter-meta">
+    <span id="filter-count">—</span>
+    <button class="btn" onclick="clearFilters()">Clear filters</button>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="label">Site Visits (filtered)</div><div class="value" id="kpi-visits">—</div><div class="sub" id="kpi-visits-sub">of total</div></div>
+    <div class="kpi"><div class="label">Avg CSAT</div><div class="value" id="kpi-csat">—</div><div class="sub">out of 5.0</div></div>
+    <div class="kpi"><div class="label">Active Projects</div><div class="value" id="kpi-projects">—</div><div class="sub">with visits</div></div>
+    <div class="kpi"><div class="label">Bank Loan %</div><div class="value" id="kpi-loan">—</div><div class="sub">of filtered visits</div></div>
+  </div>
+
+  <div class="charts">
+    <div class="card">
+      <h3>Budget Tier Demand by Unit Type</h3>
+      <div class="card-sub">Price range distribution segmented across 2 BHK, 3 BHK, and Plots</div>
+      <div class="chart-wrap"><canvas id="chartBudget"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Funding Mix Across Price Tiers</h3>
+      <div class="card-sub">Bank Loan vs Own Funding buyers by budget bracket</div>
+      <div class="chart-wrap"><canvas id="chartFunding"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:20px">
+    <div class="table-header">
+      <div><h3>Project Portfolio Breakdown</h3><div class="card-sub">Click any project row to filter the entire dashboard</div></div>
+      <span style="font-size:12px;color:var(--muted)" id="project-count">—</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr>
+          <th>Project Name</th><th>Visits</th><th>Share</th><th>2 BHK</th><th>3 BHK</th><th>Plot</th><th>Bank Loan</th><th>Avg CSAT</th>
+        </tr></thead>
+        <tbody id="project-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">MP Developers · Site Visit Analytics Dashboard<br><strong>Developed by Ramesh</strong></div>
+</main>
+
+<div class="modal-overlay" id="adminModal">
+  <div class="modal">
+    <h3>Admin Access</h3>
+    <p style="font-size:13px;color:#64748b;margin-bottom:12px">Enter admin password to edit sheet link and settings.</p>
+    <input type="password" id="adminPass" placeholder="Admin password" onkeydown="if(event.key==='Enter')checkAdmin()">
+    <div class="modal-actions">
+      <button class="btn" onclick="closeAdminModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="checkAdmin()">Unlock</button>
+    </div>
+    <p style="font-size:11px;color:#94a3b8;margin-top:10px">Default password: <code>mpadmin</code></p>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_SHEET_ID = "1s_p3Rgv_nT5aLh0Gj-iDQSqfmcuHY7NaZHHhh3hnVUI";
+const DEFAULT_GID = "970960420";
+const ADMIN_PASSWORD = "mpadmin";
+const SCORE = { "Excellent": 5, "Good": 4, "Average": 3, "Poor": 2, "Very poor": 1, "Very Poor": 1 };
+const BUDGET_LABELS = ["25-30L","30-35L","35-45L","45-50L","50-60L","60-80L","80-90L","90-1Cr","1-1.25Cr","1.25-1.5Cr","1.5Cr+"];
+
+let rawRows = [];
+let isAdmin = false;
+let chartBudget = null, chartFunding = null;
+let syncTimer = null;
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2800);
+}
+
+function getConfig() {
+  try { return JSON.parse(localStorage.getItem("mp_sv_config") || "{}"); } catch { return {}; }
+}
+function saveConfig(cfg) {
+  localStorage.setItem("mp_sv_config", JSON.stringify(cfg));
+}
+
+function sheetExportUrl(id, gid) {
+  return `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid || "0"}`;
+}
+
+function parseCsv(text) {
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(l => l.trim().length);
+  if (!lines.length) return [];
+  // Simple CSV parser handling quoted fields
+  function splitLine(line) {
+    const out = []; let cur = ""; let q = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"') { q = !q; continue; }
+      if (c === "," && !q) { out.push(cur); cur = ""; continue; }
+      cur += c;
+    }
+    out.push(cur);
+    return out;
+  }
+  const headers = splitLine(lines[0]).map(h => h.trim());
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = splitLine(lines[i]);
+    const obj = {};
+    headers.forEach((h, idx) => obj[h] = (cols[idx] || "").trim());
+    rows.push(obj);
+  }
+  return rows;
+}
+
+function g(r, ...keys) {
+  for (const k of keys) if (r[k] && String(r[k]).trim()) return String(r[k]).strip ? String(r[k]).strip() : String(r[k]).trim();
+  return "";
+}
+// polyfill-ish
+String.prototype.strip = function(){ return this.trim(); };
+
+function normUnit(u) {
+  u = (u || "").toLowerCase().replace(/\s+/g, "");
+  if (u.includes("2bhk") || u === "2") return "2 BHK";
+  if (u.includes("3bhk") || u === "3") return "3 BHK";
+  if (u.includes("plot") || u.includes("sqft") || u.includes("land")) return "Plot";
+  if (u.includes("1bhk")) return "1 BHK";
+  if (u.includes("4bhk")) return "4 BHK";
+  return u ? "Other" : "";
+}
+function normBudget(b) {
+  b = (b || "").toLowerCase().replace(/\s+/g, "").replace(/lacs?/g, "l");
+  if (b.includes("25") && b.includes("30")) return "25-30L";
+  if (b.includes("30") && b.includes("35")) return "30-35L";
+  if (b.includes("35") && b.includes("45")) return "35-45L";
+  if (b.includes("45") && b.includes("50")) return "45-50L";
+  if (b.includes("50") && b.includes("60")) return "50-60L";
+  if (b.includes("60") && b.includes("80")) return "60-80L";
+  if (b.includes("80") && b.includes("90")) return "80-90L";
+  if (b.includes("90") && (b.includes("1cr") || b.includes("1c"))) return "90-1Cr";
+  if (b.includes("1.25") && b.includes("1.5")) return "1.25-1.5Cr";
+  if (b.includes("1cr") && b.includes("1.25")) return "1-1.25Cr";
+  if (b.includes("1.5") || b.includes("above")) return "1.5Cr+";
+  return null;
+}
+
+function scoreOverall(r) {
+  const v = g(r,
+    "Your experience at MP Developers [Overall experience]",
+    "Your experience at Mp developers* [Overall experience]");
+  return SCORE[v] || null;
+}
+
+async function fetchSheet() {
+  const cfg = getConfig();
+  let id = DEFAULT_SHEET_ID;
+  let gid = DEFAULT_GID;
+  if (cfg.sheetUrl) {
+    const m = cfg.sheetUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
+    if (m) id = m[1];
+    else if (/^[a-zA-Z0-9-_]{20,}$/.test(cfg.sheetUrl.trim())) id = cfg.sheetUrl.trim();
+    const g = cfg.sheetUrl.match(/gid=([0-9]+)/);
+    if (g) gid = g[1];
+  }
+  const directUrl = sheetExportUrl(id, gid);
+  // CORS-safe fallbacks (browser blocks direct Google export from file:// and many hosts)
+  const urlsToTry = [
+    directUrl,
+    "https://docs.google.com/spreadsheets/d/" + id + "/gviz/tq?tqx=out:csv&gid=" + gid,
+    "https://api.allorigins.win/raw?url=" + encodeURIComponent(directUrl),
+    "https://corsproxy.io/?" + encodeURIComponent(directUrl),
+  ];
+  document.getElementById("sync-status").textContent = "Syncing from Google Sheet…";
+  let text = null;
+  let lastErr = null;
+  for (const url of urlsToTry) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const body = await res.text();
+      // Reject HTML login / error pages
+      if (!body || body.trim().startsWith("<!DOCTYPE") || body.trim().startsWith("<html")) {
+        throw new Error("Got HTML instead of CSV (sheet may not be shared publicly)");
+      }
+      // Need at least a header-looking first line
+      if (!body.includes(",") && !body.includes("Timestamp")) {
+        throw new Error("Response does not look like CSV");
+      }
+      text = body;
+      break;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  if (!text) {
+    throw new Error((lastErr && lastErr.message) || "Failed to fetch") +
+      " | Fix: In Google Sheet click Share → General access → Anyone with the link → Viewer. Then refresh.";
+  }
+  rawRows = parseCsv(text);
+  if (!rawRows.length) throw new Error("CSV parsed but no data rows found");
+  const now = new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  document.getElementById("sync-status").textContent =
+    `Data as of ${now} · Connected Google Sheet (${rawRows.length} rows) · Tab ${gid} · Auto sync`;
+  return rawRows;
+}
+
+function filteredRows() {
+  const proj = document.getElementById("f-project").value;
+  const exec = document.getElementById("f-exec").value;
+  const source = document.getElementById("f-source").value;
+  const unit = document.getElementById("f-unit").value;
+  const funding = document.getElementById("f-funding").value;
+  const q = (document.getElementById("f-search").value || "").toLowerCase();
+
+  return rawRows.filter(r => {
+    const p = g(r, "Project  Name", "Project Name");
+    const e = g(r, "Attended By  (Sales Team)", "Attended By (Sales Team)");
+    const s = g(r, "How did you know about the project?");
+    const u = normUnit(g(r, "Interested Type of Unit"));
+    const f = g(r, "Funding");
+    const name = g(r, "Kindly fill in your contact Name").toLowerCase();
+    const phone = g(r, "Kindly fill in your contact number");
+    if (proj && p !== proj) return false;
+    if (exec && e !== exec) return false;
+    if (source && s !== source) return false;
+    if (unit && u !== unit) return false;
+    if (funding && f !== funding) return false;
+    if (q && !name.includes(q) && !phone.includes(q)) return false;
+    return true;
+  });
+}
+
+function aggregate(rows) {
+  const projects = {};
+  const budgetUnit = {};
+  const budgetFunding = {};
+  BUDGET_LABELS.forEach(l => { budgetUnit[l] = { "2 BHK": 0, "3 BHK": 0, Plot: 0 }; budgetFunding[l] = { "Bank Loan": 0, "Own Funding": 0 }; });
+  let csatSum = 0, csatN = 0, loanN = 0, feedbackN = 0;
+  const sources = new Set();
+  const execs = new Set();
+
+  rows.forEach(r => {
+    const p = g(r, "Project  Name", "Project Name") || "Unknown";
+    if (!projects[p]) projects[p] = { name: p, visits: 0, bhk2: 0, bhk3: 0, plot: 0, loan: 0, csatSum: 0, csatN: 0 };
+    const pr = projects[p];
+    pr.visits++;
+    const u = normUnit(g(r, "Interested Type of Unit"));
+    if (u === "2 BHK") pr.bhk2++;
+    else if (u === "3 BHK") pr.bhk3++;
+    else if (u === "Plot") pr.plot++;
+    const f = g(r, "Funding");
+    if (f === "Bank Loan") { pr.loan++; loanN++; }
+    const sc = scoreOverall(r);
+    if (sc != null) { pr.csatSum += sc; pr.csatN++; csatSum += sc; csatN++; }
+    const b = normBudget(g(r, "Budget"));
+    if (b && budgetUnit[b]) {
+      if (u === "2 BHK" || u === "3 BHK" || u === "Plot") budgetUnit[b][u]++;
+      if (f === "Bank Loan" || f === "Own Funding") budgetFunding[b][f]++;
+    }
+    const s = g(r, "How did you know about the project?");
+    if (s) sources.add(s);
+    const e = g(r, "Attended By  (Sales Team)", "Attended By (Sales Team)");
+    if (e) execs.add(e);
+    const fb = g(r, "We value your feedback. Please share any suggestions, concerns, appreciation, or ideas for improvement regarding any aspect of your experience with us. 👍");
+    if (fb && fb.length > 3) feedbackN++;
+  });
+
+  const total = rows.length || 1;
+  const list = Object.values(projects).map(p => ({
+    name: p.name,
+    visits: p.visits,
+    share: Math.round(p.visits / total * 1000) / 10,
+    bhk2: p.bhk2, bhk3: p.bhk3, plot: p.plot,
+    loan: p.visits ? Math.round(p.loan / p.visits * 100) : 0,
+    csat: p.csatN ? Math.round(p.csatSum / p.csatN * 100) / 100 : 0,
+  })).sort((a, b) => b.visits - a.visits);
+
+  return {
+    total: rows.length,
+    avgCsat: csatN ? Math.round(csatSum / csatN * 100) / 100 : 0,
+    loanPct: rows.length ? Math.round(loanN / rows.length * 100) : 0,
+    projects: list,
+    projectCount: list.length,
+    feedbackN,
+    execCount: execs.size,
+    budget2: BUDGET_LABELS.map(l => budgetUnit[l]["2 BHK"]),
+    budget3: BUDGET_LABELS.map(l => budgetUnit[l]["3 BHK"]),
+    budgetP: BUDGET_LABELS.map(l => budgetUnit[l]["Plot"]),
+    fundLoan: BUDGET_LABELS.map(l => budgetFunding[l]["Bank Loan"]),
+    fundOwn: BUDGET_LABELS.map(l => budgetFunding[l]["Own Funding"]),
+  };
+}
+
+function populateFilters(rows) {
+  const projects = new Set(), execs = new Set(), sources = new Set();
+  rows.forEach(r => {
+    const p = g(r, "Project  Name", "Project Name"); if (p) projects.add(p);
+    const e = g(r, "Attended By  (Sales Team)", "Attended By (Sales Team)"); if (e) execs.add(e);
+    const s = g(r, "How did you know about the project?"); if (s) sources.add(s);
+  });
+  const fill = (id, set, allLabel) => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    sel.innerHTML = `<option value="">${allLabel} (${set.size})</option>`;
+    [...set].sort().forEach(v => {
+      const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o);
+    });
+    if (cur) sel.value = cur;
+  };
+  fill("f-project", projects, "All Projects");
+  fill("f-exec", execs, "All Executives");
+  fill("f-source", sources, "All Sources");
+  document.getElementById("badge-sales").textContent = execs.size;
+}
+
+function renderAll() {
+  const rows = filteredRows();
+  const a = aggregate(rows);
+  const allTotal = rawRows.length;
+
+  document.getElementById("kpi-visits").textContent = a.total.toLocaleString();
+  document.getElementById("kpi-visits-sub").textContent = `of ${allTotal.toLocaleString()} total`;
+  document.getElementById("kpi-csat").textContent = a.avgCsat.toFixed(2);
+  document.getElementById("kpi-projects").textContent = a.projectCount;
+  document.getElementById("kpi-loan").textContent = a.loanPct + "%";
+  document.getElementById("header-stats").textContent =
+    `${a.total.toLocaleString()} site visits · ${a.avgCsat.toFixed(2)} / 5.0 avg CSAT · ${a.projectCount} active projects`;
+  document.getElementById("info-stats").textContent =
+    `${allTotal.toLocaleString()} site visits, ${a.total.toLocaleString()} filtered, ${a.feedbackN} feedback notes`;
+  document.getElementById("filter-count").textContent = `${a.total.toLocaleString()} / ${allTotal.toLocaleString()} site visits`;
+  document.getElementById("badge-feedback").textContent = a.feedbackN;
+  document.getElementById("project-count").textContent = a.projectCount + " projects";
+
+  // Table
+  const tbody = document.getElementById("project-tbody");
+  tbody.innerHTML = "";
+  a.projects.forEach(p => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><strong>${p.name}</strong></td><td>${p.visits}</td><td class="pct">${p.share}%</td>
+      <td>${p.bhk2}</td><td>${p.bhk3}</td><td>${p.plot}</td><td>${p.loan}%</td><td>${p.csat.toFixed(2)}</td>`;
+    tr.onclick = () => {
+      document.querySelectorAll("#project-tbody tr").forEach(r => r.classList.remove("active"));
+      tr.classList.add("active");
+      document.getElementById("f-project").value = p.name;
+      applyFilters();
+    };
+    tbody.appendChild(tr);
+  });
+
+  // Charts
+  if (chartBudget) chartBudget.destroy();
+  if (chartFunding) chartFunding.destroy();
+  chartBudget = new Chart(document.getElementById("chartBudget"), {
+    type: "bar",
+    data: {
+      labels: BUDGET_LABELS,
+      datasets: [
+        { label: "2 BHK", data: a.budget2, backgroundColor: "#ea580c", borderRadius: 4 },
+        { label: "3 BHK", data: a.budget3, backgroundColor: "#16a34a", borderRadius: 4 },
+        { label: "Plot", data: a.budgetP, backgroundColor: "#7c3aed", borderRadius: 4 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+      scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true } }
+    }
+  });
+  chartFunding = new Chart(document.getElementById("chartFunding"), {
+    type: "bar",
+    data: {
+      labels: BUDGET_LABELS,
+      datasets: [
+        { label: "Bank Loan", data: a.fundLoan, backgroundColor: "#2563eb", borderRadius: 4 },
+        { label: "Own Funding", data: a.fundOwn, backgroundColor: "#16a34a", borderRadius: 4 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+      scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true } }
+    }
+  });
+}
+
+function applyFilters() { renderAll(); }
+function clearFilters() {
+  ["f-project","f-exec","f-source","f-unit","f-funding"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("f-search").value = "";
+  document.querySelectorAll("#project-tbody tr").forEach(r => r.classList.remove("active"));
+  renderAll();
+  toast("Filters cleared");
+}
+
+async function syncNow(silent) {
+  try {
+    await fetchSheet();
+    populateFilters(rawRows);
+    renderAll();
+    if (!silent) toast("Synced " + rawRows.length + " rows");
+  } catch (e) {
+    document.getElementById("sync-status").textContent = "Sync failed: " + e.message;
+    if (!silent) toast("Sync failed – check sharing settings");
+  }
+}
+
+function saveAndSync() {
+  const url = document.getElementById("sheetUrl").value.trim();
+  const cfg = getConfig();
+  cfg.sheetUrl = url;
+  cfg.autoSync = document.getElementById("autoSync").checked;
+  saveConfig(cfg);
+  setupAutoSync();
+  syncNow(false);
+  toast("Settings saved");
+}
+
+function setupAutoSync() {
+  if (syncTimer) clearInterval(syncTimer);
+  const cfg = getConfig();
+  if (cfg.autoSync !== false) {
+    syncTimer = setInterval(() => syncNow(true), 60000);
+  }
+}
+
+function openAdmin() {
+  if (isAdmin) {
+    document.getElementById("adminPanel").classList.toggle("visible");
+    return;
+  }
+  document.getElementById("adminModal").classList.add("show");
+  document.getElementById("adminPass").value = "";
+  document.getElementById("adminPass").focus();
+}
+function closeAdminModal() { document.getElementById("adminModal").classList.remove("show"); }
+function checkAdmin() {
+  if (document.getElementById("adminPass").value === ADMIN_PASSWORD) {
+    isAdmin = true;
+    closeAdminModal();
+    document.getElementById("adminPanel").classList.add("visible");
+    const cfg = getConfig();
+    document.getElementById("sheetUrl").value = cfg.sheetUrl ||
+      `https://docs.google.com/spreadsheets/d/${DEFAULT_SHEET_ID}/edit?gid=${DEFAULT_GID}`;
+    document.getElementById("autoSync").checked = cfg.autoSync !== false;
+    toast("Admin unlocked");
+  } else toast("Incorrect password");
+}
+
+function copyViewerLink() {
+  const url = location.href.split("?")[0] + "?view=public";
+  navigator.clipboard.writeText(url).then(() => toast("Viewer link copied (view only)")).catch(() => prompt("Copy link:", url));
+}
+
+// Public view hides admin controls
+if (new URLSearchParams(location.search).get("view") === "public") {
+  document.querySelectorAll(".admin-only").forEach(el => el.style.display = "none");
+}
+
+// Init with your sheet
+(function init() {
+  const cfg = getConfig();
+  if (!cfg.sheetUrl) {
+    cfg.sheetUrl = `https://docs.google.com/spreadsheets/d/${DEFAULT_SHEET_ID}/edit?gid=${DEFAULT_GID}`;
+    saveConfig(cfg);
+  }
+  setupAutoSync();
+  syncNow(true);
+})();
+</script>
+</body>
+</html>
